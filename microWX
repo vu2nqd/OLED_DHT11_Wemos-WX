@@ -1,0 +1,101 @@
+#include <Wire.h>
+#include <Adafruit_Sensor.h>
+#include <Adafruit_BME280.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Fonts/FreeSansBold9pt7b.h>
+
+// Use I2C: Connect SCL to D1, SDA to D2
+Adafruit_BME280 bme; // I2C
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(14, OUTPUT); digitalWrite(14, LOW); //12 - RED : WiFi
+  pinMode(13, OUTPUT); digitalWrite(13, LOW); //13 - BLUE : APRS Tx
+  pinMode(LED_BUILTIN, OUTPUT);
+  
+  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { // Address 0x3C for 128x64
+    for(;;);
+  }
+  display.clearDisplay();;
+  display.setTextColor(WHITE);  
+  display.display();
+
+  // Check connection, address might be 0x76 or 0x77
+  if (!bme.begin(0x76)) {
+    Serial.println("Could not find a valid BME280 sensor, check wiring!");
+    while (1);
+  }
+  boot();
+}
+
+void loop() {  
+  Serial.print("Temperature: ");
+  Serial.print(bme.readTemperature());
+  Serial.println(" *C");
+
+  Serial.print("Pressure: ");
+  Serial.print(bme.readPressure() / 100.0F);
+  Serial.println(" hPa");
+
+  Serial.print("Humidity: ");
+  Serial.print(bme.readHumidity());
+  Serial.println(" %");
+
+  Serial.println();
+
+/**********Temperature**************/
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0,0);
+  display.print("T: ");
+  display.setCursor(35,0);
+  display.println(bme.readTemperature());
+  display.setCursor(110,0);
+  display.setTextSize(1);
+  display.print("C");
+/**********Pressure***************/
+  display.setTextSize(2);
+  display.setCursor(0,25);
+  display.print("P: ");
+  display.setCursor(35,25);
+  display.println(bme.readPressure() / 100.0F);
+  display.setCursor(112,25);
+  display.setTextSize(1);
+  display.print("hPa");
+
+/*******Humidity***************/
+  display.setTextSize(2);
+  display.setCursor(0,50);
+  display.print("H: ");
+  display.setCursor(35,50);
+  display.println(bme.readHumidity());
+  display.setCursor(115,50);
+  display.setTextSize(1);
+  display.print("%");
+  display.display();
+  
+  delay(2000); // Read every 2 seconds
+}
+
+void boot(){
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0,20);
+  display.println("Wx Station");
+  display.setCursor(0,40);  
+  display.println("Booting..");
+  display.display();
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(2000);
+  digitalWrite(14, HIGH);
+  delay(2000);
+  digitalWrite(13, HIGH);
+  delay(4000);
+  digitalWrite(14, LOW);
+  digitalWrite(13, LOW);
+  display.clearDisplay();
+}
